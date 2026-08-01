@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* @fontsource registers these exact family names via @font-face rules
+     imported in app/layout.tsx. */
+  --font-space-grotesk: "Space Grotesk", sans-serif;
+  --font-inter: "Inter", sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background: #f4f2ec;
+  color: #14161f;
+  font-family: var(--font-inter);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible keyboard focus everywhere — no outline: none without a replacement. */
+:focus-visible {
+  outline: 2px solid #3557e8;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: #dce3fc;
+  color: #14161f;
+}
+
+/* Registration mark — the recurring signature motif: a printer's crosshair
+   corner mark, used around the canvas viewport and empty states to signal
+   "this is a print-production instrument." */
+.reg-mark {
+  position: relative;
+}
+.reg-mark::before,
+.reg-mark::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.reg-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.reg-corner::before,
+.reg-corner::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+.reg-corner::before {
+  width: 100%;
+  height: 1.5px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.reg-corner::after {
+  width: 1.5px;
+  height: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.reg-corner-circle {
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 9999px;
+}
+
+/* Thin scrollbars that fit the instrument-panel feel */
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #d8d4c8;
+  border-radius: 4px;
+}
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: #c2beb0;
+}
+
+/* Numeric input spinners removed for a cleaner instrument-panel field look;
+   value is still fully editable via typing or the custom stepper buttons. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

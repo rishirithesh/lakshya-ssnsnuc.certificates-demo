@@ -1,0 +1,61 @@
+# ssnsnuc.certificates — one-command local / self-hosted deployment
+#
+#   docker compose up --build
+#
+# Frontend: http://localhost:3000
+# Backend docs: http://localhost:8000/docs
+#
+# No database, no external services — matches the PRD's "no paid
+# infrastructure required" MVP scope. All project/template/CSV data
+# persists in the `certs_storage` named volume below.
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - certs_storage:/app/storage
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      # Server-side only (read inside next.config.js's rewrites()), so this
+      # is safe to point at the Docker-internal service name — it is never
+      # baked into the browser bundle. See frontend/lib/api.ts.
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+  redis:
+    image: redis:7.0-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    # Limit concurrency to 1 and disable gossip/mingle to reduce memory usage
+    command: celery -A app.celery_app.celery_app worker --loglevel=info -Q generation --concurrency=1 --without-gossip --without-mingle
+    depends_on:
+      - backend
+      - redis
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - certs_storage:/app/storage
+    restart: unless-stopped
+
+volumes:
+  certs_storage:
+    driver: local

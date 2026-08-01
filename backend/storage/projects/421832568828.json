@@ -1,0 +1,67 @@
+{
+  "id": "421832568828",
+  "name": "Smoke Test Project",
+  "created_at": "2026-08-01T11:53:04.055202",
+  "updated_at": "2026-08-01T11:53:04.244386",
+  "template": {
+    "filename": "sample.png",
+    "stored_path": "421832568828/template_dcf44def.png",
+    "content_type": "image/png",
+    "width_px": 1600,
+    "height_px": 1131
+  },
+  "elements": [],
+  "csv_columns": [
+    "name",
+    "event",
+    "position",
+    "department",
+    "date"
+  ],
+  "csv_row_count": 6,
+  "csv_filename": "participants.csv",
+  "csv_rows": [
+    {
+      "name": "Rishi Kumar",
+      "event": "AI Workshop 2026",
+      "position": "Participant",
+      "department": "Computer Science",
+      "date": "15 March 2026"
+    },
+    {
+      "name": "Rahul Sharma",
+      "event": "AI Workshop 2026",
+      "position": "Winner",
+      "department": "Electronics",
+      "date": "15 March 2026"
+    },
+    {
+      "name": "Priya Patel",
+      "event": "AI Workshop 2026",
+      "position": "Runner-up",
+      "department": "Information Technology",
+      "date": "15 March 2026"
+    },
+    {
+      "name": "Ananya Iyer",
+      "event": "AI Workshop 2026",
+      "position": "Participant",
+      "department": "Computer Science",
+      "date": "15 March 2026"
+    },
+    {
+      "name": "Karthik Raman",
+      "event": "AI Workshop 2026",
+      "position": "Participant",
+      "department": "Mechanical",
+      "date": "15 March 2026"
+    },
+    {
+      "name": "Sneha Reddy",
+      "event": "AI Workshop 2026",
+      "position": "Best Presentation",
+      "department": "Computer Science",
+      "date": "15 March 2026"
+    }
+  ]
+}
