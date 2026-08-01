@@ -21,10 +21,37 @@ body {
 }
 
 body {
-  background: #f4f2ec;
-  color: #14161f;
+  background: var(--bg-paper, #f7faf9);
+  color: var(--text-default, #0f1724);
   font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Top navigation / branding */
+.topbar {
+  background: linear-gradient(90deg, rgba(1,42,74,0.98), rgba(1,38,63,0.98));
+  color: white;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 2px 12px rgba(2,6,23,0.24);
+}
+.brand-title {
+  font-family: var(--font-space-grotesk);
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.brand-sub {
+  font-size: 12px;
+  color: rgba(230,240,250,0.9);
+  margin-top: -6px;
+}
+
+.app-container {
+  max-width: 1180px;
+  margin: 28px auto;
+  padding: 0 20px;
 }
 
 /* Visible keyboard focus everywhere — no outline: none without a replacement. */

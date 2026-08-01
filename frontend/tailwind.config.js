@@ -8,6 +8,21 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // SSN Lakshya branding
+        ssn: {
+          DEFAULT: "#012A4A",
+          50: "#E9F5FB",
+          100: "#D7EEF8",
+          300: "#9FCDEB",
+          500: "#012A4A",
+          600: "#01263F",
+        },
+        ssnAccent: {
+          DEFAULT: "#FFB703",
+          100: "#FFF2D9",
+          500: "#FFB703",
+          600: "#E09A00",
+        },
         // "Registration Marks" token system — a print-production instrument
         // aesthetic: cool ink/void surfaces, a technical drafting blue for
         // interactive/precision moments, and a burnt-copper accent reserved

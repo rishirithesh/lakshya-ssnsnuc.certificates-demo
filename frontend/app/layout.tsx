@@ -30,7 +30,16 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-body">{children}</body>
+      <body className="font-body">
+        <header className="topbar">
+          <img src="/logo.svg" alt="SSN Lakshya" width={160} height={32} />
+          <div>
+            <div className="brand-title">SSN Lakshya</div>
+            <div className="brand-sub">Certificate Studio</div>
+          </div>
+        </header>
+        <main className="app-container">{children}</main>
+      </body>
     </html>
   );
 }

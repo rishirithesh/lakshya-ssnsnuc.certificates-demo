@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import clsx from "clsx";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "stamp";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "stamp" | "brand";
 type Size = "sm" | "md" | "lg";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -18,6 +18,8 @@ const variantClasses: Record<Variant, string> = {
   danger: "bg-danger-500 text-paper-50 hover:bg-danger-600",
   stamp:
     "bg-copper-500 text-paper-50 hover:bg-copper-600 shadow-[0_2px_0_0_rgba(0,0,0,0.15)] active:translate-y-px active:shadow-none",
+  brand:
+    "bg-ssn-500 text-ssnAccent-100 hover:bg-ssn-600 shadow-panel active:translate-y-px",
 };
 
 const sizeClasses: Record<Size, string> = {
