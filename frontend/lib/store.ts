@@ -15,14 +15,12 @@ interface EditorState {
 
   past: HistoryEntry[];
   future: HistoryEntry[];
-  // Captured at the START of a drag/resize/type gesture so undo reverts the
-  // WHOLE gesture in one step, not just its last tick. Null when no gesture
-  // is in progress.
   pendingSnapshot: CanvasElement[] | null;
 
   previewRowIndex: number;
 
   setProject: (project: Project) => void;
+  mergeProjectMetadata: (updated: Project) => void;
   selectElement: (id: string | null) => void;
 
   addElement: (element: CanvasElement) => void;
@@ -30,11 +28,6 @@ interface EditorState {
   duplicateElement: (id: string) => void;
   reorderElement: (id: string, direction: "up" | "down") => void;
 
-  // Continuous-gesture editing: call updateElementLive repeatedly during a
-  // drag/resize/keystroke, then endEdit() once when the gesture finishes
-  // (blur, drag end, transform end). The first updateElementLive call in a
-  // gesture captures the "before" snapshot; endEdit pushes that snapshot to
-  // history and persists to the backend.
   updateElementLive: (id: string, patch: Partial<CanvasElement>) => void;
   endEdit: () => void;
 
@@ -67,6 +60,21 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       pendingSnapshot: null,
       dirty: false,
     }),
+
+  mergeProjectMetadata: (updated) => {
+    const current = get().project;
+    if (!current) {
+      set({ project: updated });
+      return;
+    }
+    set({
+      project: {
+        ...updated,
+        // Preserve in-flight local element edits if user was editing
+        elements: get().dirty ? current.elements : updated.elements,
+      },
+    });
+  },
 
   selectElement: (id) => set({ selectedId: id }),
 
@@ -105,11 +113,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!project) return;
     const source = project.elements.find((el) => el.id === id);
     if (!source) return;
+    const maxZ = project.elements.reduce((m, el) => Math.max(m, el.z_index), 0);
     const clone: CanvasElement = {
       ...source,
       id: Math.random().toString(36).slice(2, 14),
-      x: source.x + 20,
-      y: source.y + 20,
+      x: source.x + 24,
+      y: source.y + 24,
+      z_index: maxZ + 1,
     };
     get().addElement(clone);
   },
@@ -133,7 +143,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   updateElementLive: (id, patch) => {
     const { project, pendingSnapshot } = get();
     if (!project) return;
-    // First mutation of a new gesture: capture the pre-gesture state.
     if (pendingSnapshot === null) {
       set({ pendingSnapshot: project.elements });
     }

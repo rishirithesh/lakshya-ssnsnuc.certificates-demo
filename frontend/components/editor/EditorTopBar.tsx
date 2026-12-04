@@ -2,7 +2,17 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Undo2, Redo2, Users, Eye, Sparkles, Check, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Undo2,
+  Redo2,
+  FileSpreadsheet,
+  Eye,
+  Sparkles,
+  Check,
+  Loader2,
+  Image as ImageIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export function EditorTopBar({
@@ -14,8 +24,10 @@ export function EditorTopBar({
   onRedo,
   saving,
   dirty,
+  onSaveNow,
   csvRowCount,
   onOpenCsv,
+  onOpenTemplateChange,
   onOpenPreview,
   onOpenGenerate,
   hasTemplate,
@@ -28,8 +40,10 @@ export function EditorTopBar({
   onRedo: () => void;
   saving: boolean;
   dirty: boolean;
+  onSaveNow: () => void;
   csvRowCount: number;
   onOpenCsv: () => void;
+  onOpenTemplateChange: () => void;
   onOpenPreview: () => void;
   onOpenGenerate: () => void;
   hasTemplate: boolean;
@@ -45,14 +59,22 @@ export function EditorTopBar({
 
   return (
     <header className="h-14 shrink-0 flex items-center justify-between px-3 border-b border-void-900/10 bg-paper-50">
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         <Link
           href="/"
-          className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-graphite-500 hover:bg-void-900/5 hover:text-void-900 transition-colors"
-          title="Back to projects"
+          className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-void-900/5 transition-colors shrink-0"
+          title="Back to SSN Lakshya Studio"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={15} className="text-graphite-500" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/lakshya-logo.png"
+            alt="SSN Lakshya"
+            className="h-6 w-auto object-contain hidden sm:block"
+          />
         </Link>
+
+        <div className="h-5 w-px bg-void-900/10 shrink-0" />
 
         {editing ? (
           <input
@@ -88,7 +110,7 @@ export function EditorTopBar({
             onClick={onUndo}
             disabled={!canUndo}
             className="w-7 h-7 rounded-md flex items-center justify-center text-graphite-500 hover:bg-void-900/5 hover:text-void-900 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-            title="Undo"
+            title="Undo (Ctrl+Z)"
           >
             <Undo2 size={14} />
           </button>
@@ -96,40 +118,63 @@ export function EditorTopBar({
             onClick={onRedo}
             disabled={!canRedo}
             className="w-7 h-7 rounded-md flex items-center justify-center text-graphite-500 hover:bg-void-900/5 hover:text-void-900 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-            title="Redo"
+            title="Redo (Ctrl+Y)"
           >
             <Redo2 size={14} />
           </button>
         </div>
 
-        <div className="hidden md:flex items-center gap-1.5 pl-2 text-[11px] font-mono text-graphite-400">
+        <button
+          type="button"
+          onClick={onSaveNow}
+          disabled={saving || !dirty}
+          className="hidden md:inline-flex items-center gap-1.5 pl-2 text-[11px] font-mono text-graphite-400 hover:text-void-900 disabled:hover:text-graphite-400 transition-colors"
+          title={dirty ? "Click to save now (Ctrl+S)" : "All changes saved"}
+        >
           {saving ? (
             <>
               <Loader2 size={11} className="animate-spin" /> saving
             </>
           ) : dirty ? (
-            <>unsaved</>
+            <span className="text-copper-500">unsaved · save</span>
           ) : (
             <>
               <Check size={11} className="text-signal-500" /> saved
             </>
           )}
-        </div>
+        </button>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {hasTemplate && (
+          <button
+            type="button"
+            onClick={onOpenTemplateChange}
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs text-graphite-600 hover:bg-void-900/5 transition-colors font-mono"
+            title="Change or replace background template"
+          >
+            <ImageIcon size={13} />
+            Template
+          </button>
+        )}
         <button
+          type="button"
           onClick={onOpenCsv}
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm text-graphite-600 hover:bg-void-900/5 transition-colors font-mono"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm text-graphite-600 hover:bg-void-900/5 border border-void-900/10 transition-colors font-mono"
         >
-          <Users size={14} />
-          {csvRowCount > 0 ? `${csvRowCount} participants` : "Import CSV"}
+          <FileSpreadsheet size={14} className="text-signal-600" />
+          {csvRowCount > 0 ? `${csvRowCount} participants` : "Excel / CSV"}
         </button>
         <Button variant="secondary" size="sm" onClick={onOpenPreview} disabled={!hasTemplate}>
           <Eye size={14} />
-          Preview
+          <span className="hidden sm:inline">Preview</span>
         </Button>
-        <Button variant="stamp" size="sm" onClick={onOpenGenerate} disabled={!hasTemplate || csvRowCount === 0}>
+        <Button
+          variant="stamp"
+          size="sm"
+          onClick={onOpenGenerate}
+          disabled={!hasTemplate || csvRowCount === 0}
+        >
           <Sparkles size={14} />
           Generate
         </Button>

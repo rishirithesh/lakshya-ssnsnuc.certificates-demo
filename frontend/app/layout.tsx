@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
 
-// Self-hosted fonts (bundled at build time via @fontsource) rather than
-// next/font/google, which fetches from Google's CDN during the build. A
-// tool this project explicitly promises is self-hostable (see PRD: "Free
-// and open-source technologies... no paid infrastructure, no proprietary
-// lock-in") shouldn't require build-time egress to a third-party CDN —
-// some self-hosted/CI environments restrict outbound network access.
 import "@fontsource/space-grotesk/400.css";
 import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/600.css";
@@ -18,9 +12,9 @@ import "@fontsource/jetbrains-mono/500.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ssnsnuc.certificates",
+  title: "ssnsnuc.certificates — SSN Lakshya Certificate Studio",
   description:
-    "Open-source bulk certificate generation. Design once, upload a CSV, generate hundreds of certificates in one click.",
+    "Open-source bulk certificate generator built by the SSN Lakshya Team. Customize templates, import an Excel or CSV sheet, and generate certificates in one click.",
 };
 
 export default function RootLayout({
@@ -30,16 +24,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-body">
-        <header className="topbar">
-          <img src="/logo.svg" alt="SSN Lakshya" width={160} height={32} />
-          <div>
-            <div className="brand-title">SSN Lakshya</div>
-            <div className="brand-sub">Certificate Studio</div>
-          </div>
-        </header>
-        <main className="app-container">{children}</main>
-      </body>
+      <body className="font-body">{children}</body>
     </html>
   );
 }

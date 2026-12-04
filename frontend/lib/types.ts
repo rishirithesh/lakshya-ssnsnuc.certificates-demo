@@ -1,7 +1,3 @@
-// Mirrors backend/app/models/schemas.py exactly. Keep in sync manually —
-// this is a small enough surface that a codegen step would be overkill for
-// the MVP (see PRD: "avoid becoming a complex... simple, fast, reliable").
-
 export type ElementType = "text" | "image" | "signature" | "logo";
 export type TextAlign = "left" | "center" | "right";
 export type FontWeight = "normal" | "bold";
@@ -68,14 +64,35 @@ export interface CsvImportResult {
   preview_rows: Record<string, string>[];
   unmapped_placeholders: string[];
   unused_columns: string[];
+  sheet_names: string[];
+  selected_sheet: string | null;
 }
 
-export type ExportFormat = "pdf" | "png" | "zip_pdf" | "zip_png";
+export interface StarterTemplate {
+  id: string;
+  name: string;
+  description: string;
+  width_px: number;
+  height_px: number;
+  thumbnail_url: string;
+}
+
+export interface BrandAsset {
+  id: string;
+  name: string;
+  description: string;
+  width: number;
+  height: number;
+  url: string;
+}
+
+export type ExportFormat = "pdf" | "png" | "zip_pdf" | "zip_png" | "combined_pdf";
 
 export interface GenerateRequest {
   format: ExportFormat;
   filename_field?: string | null;
   row_indices?: number[] | null;
+  background?: boolean;
 }
 
 export interface GenerateJobStatus {
@@ -87,8 +104,6 @@ export interface GenerateJobStatus {
   download_path: string | null;
   errors: string[];
 }
-
-// ---- Editor-only UI state (not persisted to backend as-is) ----
 
 export const FONT_FAMILIES = ["DejaVuSans", "DejaVuSerif"] as const;
 export type FontFamily = (typeof FONT_FAMILIES)[number];
@@ -106,8 +121,8 @@ export function newElementDefaults(
     type,
     x: 100,
     y: 100,
-    width: type === "text" ? 300 : 140,
-    height: type === "text" ? 60 : 140,
+    width: type === "text" ? 360 : 160,
+    height: type === "text" ? 64 : 160,
     rotation: 0,
     content: type === "text" ? "{{name}}" : "",
     font_family: "DejaVuSans",

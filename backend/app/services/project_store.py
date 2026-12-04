@@ -9,13 +9,14 @@ and means the whole backend can be backed up by copying a folder.
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
 from fastapi import HTTPException
 
-from app.config import PROJECTS_DIR
+from app.config import PROJECTS_DIR, TEMPLATES_DIR, GENERATED_DIR, UPLOADS_TMP_DIR
 from app.models.schemas import Project, ProjectSummary
 
 
@@ -50,6 +51,10 @@ def delete_project(project_id: str) -> None:
     if not path.exists():
         raise HTTPException(status_code=404, detail=f"Project '{project_id}' not found")
     path.unlink()
+    shutil.rmtree(TEMPLATES_DIR / project_id, ignore_errors=True)
+    shutil.rmtree(GENERATED_DIR / project_id, ignore_errors=True)
+    for tmp_file in UPLOADS_TMP_DIR.glob(f"{project_id}.*"):
+        tmp_file.unlink(missing_ok=True)
 
 
 def list_projects() -> List[ProjectSummary]:

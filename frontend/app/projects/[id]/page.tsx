@@ -16,6 +16,7 @@ import { TemplateDropzone } from "@/components/editor/TemplateDropzone";
 import { CsvPanel } from "@/components/data/CsvPanel";
 import { PreviewPanel } from "@/components/preview/PreviewPanel";
 import { GenerateDialog } from "@/components/generate/GenerateDialog";
+import { Modal } from "@/components/ui/Modal";
 
 export default function ProjectEditorPage() {
   const params = useParams();
@@ -29,6 +30,7 @@ export default function ProjectEditorPage() {
     past,
     future,
     setProject,
+    mergeProjectMetadata,
     selectElement,
     addElement,
     removeElement,
@@ -45,9 +47,14 @@ export default function ProjectEditorPage() {
   const [templateUploading, setTemplateUploading] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
 
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewRowIdx, setPreviewRowIdx] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
+
+  const [zoomMultiplier, setZoomMultiplier] = useState(1);
+  const [effectiveScale, setEffectiveScale] = useState(1);
 
   // ---- Load project ----
   useEffect(() => {
@@ -68,25 +75,44 @@ export default function ProjectEditorPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
-  // ---- Keyboard shortcuts ----
+  // ---- Keyboard shortcuts (undo, redo, duplicate, save, delete, arrow nudge) ----
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
       const isTyping =
-        target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable;
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !isTyping) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveElements(true);
+        return;
+      }
+
+      if (isTyping) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !isTyping) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
         e.preventDefault();
         redo();
         return;
       }
-      if ((e.key === "Delete" || e.key === "Backspace") && !isTyping) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
+        const sel = useEditorStore.getState().selectedId;
+        if (sel) {
+          e.preventDefault();
+          duplicateElement(sel);
+        }
+        return;
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
         const sel = useEditorStore.getState().selectedId;
         if (sel) {
           e.preventDefault();
@@ -94,13 +120,26 @@ export default function ProjectEditorPage() {
         }
         return;
       }
-      if (e.key === "Escape" && !isTyping) {
+      if (e.key === "Escape") {
         selectElement(null);
+        return;
+      }
+
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        const state = useEditorStore.getState();
+        const selEl = state.project?.elements.find((el) => el.id === state.selectedId);
+        if (!selEl) return;
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        updateElementLive(selEl.id, { x: selEl.x + dx, y: selEl.y + dy });
+        endEdit();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [undo, redo, removeElement, selectElement]);
+  }, [undo, redo, removeElement, duplicateElement, selectElement, saveElements, updateElementLive, endEdit]);
 
   // ---- Handlers ----
   const handleUploadTemplate = useCallback(
@@ -108,15 +147,37 @@ export default function ProjectEditorPage() {
       setTemplateUploading(true);
       setTemplateError(null);
       try {
+        await saveElements(true);
         const updated = await api.uploadTemplate(projectId, file);
-        setProject(updated);
+        mergeProjectMetadata(updated);
+        setTemplateModalOpen(false);
       } catch (e) {
         setTemplateError(e instanceof ApiError ? e.message : "Upload failed");
       } finally {
         setTemplateUploading(false);
       }
     },
-    [projectId, setProject]
+    [projectId, saveElements, mergeProjectMetadata]
+  );
+
+  const handlePickStarter = useCallback(
+    async (templateId: string) => {
+      setTemplateError(null);
+      try {
+        await saveElements(true);
+        const hadElements = (useEditorStore.getState().project?.elements.length ?? 0) > 0;
+        const updated = await api.applyStarterTemplate(projectId, templateId, !hadElements);
+        if (hadElements) {
+          mergeProjectMetadata(updated);
+        } else {
+          setProject(updated);
+        }
+        setTemplateModalOpen(false);
+      } catch (e) {
+        setTemplateError(e instanceof ApiError ? e.message : "Could not load starter template");
+      }
+    },
+    [projectId, saveElements, mergeProjectMetadata, setProject]
   );
 
   const handleAddElement = useCallback(
@@ -129,8 +190,8 @@ export default function ProjectEditorPage() {
       const element: CanvasElement = {
         id: Math.random().toString(36).slice(2, 14),
         ...defaults,
-        x: centerX,
-        y: centerY,
+        x: Math.round(centerX),
+        y: Math.round(centerY),
         z_index: maxZ + 1,
       };
       addElement(element);
@@ -154,20 +215,57 @@ export default function ProjectEditorPage() {
     [project, selectedId, updateElementLive, endEdit]
   );
 
-  const handleUploadCsv = useCallback(
-    async (file: File): Promise<CsvImportResult> => {
-      const result = await api.uploadCsv(projectId, file);
-      const updated = await api.getProject(projectId);
-      setProject(updated);
-      return result;
+  const handleAttachBrandAsset = useCallback(
+    async (assetId: string) => {
+      if (!project || !selectedId) return;
+      const el = project.elements.find((e) => e.id === selectedId);
+      if (!el) return;
+      const res = await api.attachBrandAsset(project.id, assetId);
+      const aspect = res.height / res.width;
+      updateElementLive(selectedId, {
+        asset_path: res.asset_path,
+        height: Math.round(el.width * aspect),
+      });
+      endEdit();
     },
-    [projectId, setProject]
+    [project, selectedId, updateElementLive, endEdit]
   );
 
+  const handleUploadCsv = useCallback(
+    async (file: File): Promise<CsvImportResult> => {
+      await saveElements(true);
+      const result = await api.uploadCsv(projectId, file);
+      const updated = await api.getProject(projectId);
+      mergeProjectMetadata(updated);
+      return result;
+    },
+    [projectId, saveElements, mergeProjectMetadata]
+  );
+
+  const handleSwitchSheet = useCallback(
+    async (sheetName: string): Promise<CsvImportResult> => {
+      await saveElements(true);
+      const result = await api.switchExcelSheet(projectId, sheetName);
+      const updated = await api.getProject(projectId);
+      mergeProjectMetadata(updated);
+      return result;
+    },
+    [projectId, saveElements, mergeProjectMetadata]
+  );
+
+  const handleLoadSample = useCallback(async (): Promise<CsvImportResult> => {
+    await saveElements(true);
+    const result = await api.loadSampleData(projectId);
+    const updated = await api.getProject(projectId);
+    mergeProjectMetadata(updated);
+    return result;
+  }, [projectId, saveElements, mergeProjectMetadata]);
+
   const handleClearCsv = useCallback(async () => {
+    await saveElements(true);
     const updated = await api.clearCsv(projectId);
-    setProject(updated);
-  }, [projectId, setProject]);
+    mergeProjectMetadata(updated);
+  }, [projectId, saveElements, mergeProjectMetadata]);
 
   const resolvePlaceholder = useCallback(
     (content: string) => {
@@ -185,7 +283,6 @@ export default function ProjectEditorPage() {
     [project, selectedId]
   );
 
-  // ---- Render states ----
   if (loadError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-paper-100">
@@ -215,7 +312,7 @@ export default function ProjectEditorPage() {
         projectName={project.name}
         onRename={async (name) => {
           const updated = await api.renameProject(project.id, name);
-          setProject(updated);
+          mergeProjectMetadata(updated);
         }}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
@@ -223,16 +320,26 @@ export default function ProjectEditorPage() {
         onRedo={redo}
         saving={saving}
         dirty={dirty}
+        onSaveNow={() => saveElements(true)}
         csvRowCount={project.csv_row_count}
         onOpenCsv={() => setCsvOpen(true)}
-        onOpenPreview={() => setPreviewOpen(true)}
-        onOpenGenerate={() => setGenerateOpen(true)}
+        onOpenTemplateChange={() => setTemplateModalOpen(true)}
+        onOpenPreview={async () => {
+          await saveElements(true);
+          setPreviewRowIdx(0);
+          setPreviewOpen(true);
+        }}
+        onOpenGenerate={async () => {
+          await saveElements(true);
+          setGenerateOpen(true);
+        }}
         hasTemplate={!!project.template}
       />
 
       {!project.template ? (
         <TemplateDropzone
           onUpload={handleUploadTemplate}
+          onPickStarter={handlePickStarter}
           uploading={templateUploading}
           error={templateError}
         />
@@ -255,6 +362,8 @@ export default function ProjectEditorPage() {
               assetBaseUrl="/static/templates"
               elements={project.elements}
               selectedId={selectedId}
+              zoomMultiplier={zoomMultiplier}
+              onComputedScale={setEffectiveScale}
               onSelect={selectElement}
               onChangeLive={(id, patch) => updateElementLive(id, patch)}
               onChangeCommit={(id, patch) => {
@@ -267,6 +376,8 @@ export default function ProjectEditorPage() {
             <PropertiesPanel
               element={selectedElement}
               csvColumns={project.csv_columns}
+              templateWidth={project.template.width_px}
+              templateHeight={project.template.height_px}
               onChange={(patch) => selectedId && updateElementLive(selectedId, patch)}
               onCommit={(patch) => {
                 if (!selectedId) return;
@@ -275,6 +386,7 @@ export default function ProjectEditorPage() {
               }}
               onDelete={() => selectedId && removeElement(selectedId)}
               onUploadAsset={handleUploadAsset}
+              onAttachBrandAsset={handleAttachBrandAsset}
             />
           </div>
 
@@ -282,19 +394,59 @@ export default function ProjectEditorPage() {
             element={selectedElement}
             template={project.template}
             elementCount={project.elements.length}
+            zoomMultiplier={zoomMultiplier}
+            effectiveScale={effectiveScale}
+            onZoomIn={() => setZoomMultiplier((z) => Math.min(3, +(z * 1.2).toFixed(2)))}
+            onZoomOut={() => setZoomMultiplier((z) => Math.max(0.3, +(z / 1.2).toFixed(2)))}
+            onZoomReset={() => setZoomMultiplier(1)}
           />
         </>
       )}
+
+      <Modal
+        open={templateModalOpen}
+        onClose={() => setTemplateModalOpen(false)}
+        title="Replace certificate template"
+        subtitle="Your placed text & image layers will remain intact"
+        width="xl"
+      >
+        <TemplateDropzone
+          onUpload={handleUploadTemplate}
+          onPickStarter={handlePickStarter}
+          uploading={templateUploading}
+          error={templateError}
+        />
+      </Modal>
 
       <CsvPanel
         open={csvOpen}
         onClose={() => setCsvOpen(false)}
         project={project}
         onUpload={handleUploadCsv}
+        onSwitchSheet={handleSwitchSheet}
+        onLoadSample={handleLoadSample}
         onClear={handleClearCsv}
+        onProjectUpdated={mergeProjectMetadata}
+        onPreviewRow={async (idx) => {
+          await saveElements(true);
+          setCsvOpen(false);
+          setPreviewRowIdx(idx);
+          setPreviewOpen(true);
+        }}
       />
-      <PreviewPanel open={previewOpen} onClose={() => setPreviewOpen(false)} project={project} />
-      <GenerateDialog open={generateOpen} onClose={() => setGenerateOpen(false)} project={project} />
+
+      <PreviewPanel
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        project={project}
+        initialRowIndex={previewRowIdx}
+      />
+
+      <GenerateDialog
+        open={generateOpen}
+        onClose={() => setGenerateOpen(false)}
+        project={project}
+      />
     </div>
   );
 }

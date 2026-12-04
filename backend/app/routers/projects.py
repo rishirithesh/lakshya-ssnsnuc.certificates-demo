@@ -26,6 +26,29 @@ def create_project(payload: ProjectCreate) -> Project:
     return project
 
 
+@router.post("/demo", response_model=Project, status_code=201)
+def create_demo_project() -> Project:
+    """Create a complete ready-to-generate SSN Lakshya demo project."""
+    from app.config import SAMPLE_CSV_PATH
+    from app.routers.templates import apply_starter_template
+    from app.services import csv_service
+
+    project = Project(name="AI Workshop 2026 — SSN Lakshya Demo")
+    project_store.save_project(project)
+
+    project = apply_starter_template(project.id, "ssn-lakshya-workshop", with_defaults=True)
+    if SAMPLE_CSV_PATH.exists():
+        raw = SAMPLE_CSV_PATH.read_bytes()
+        df, result = csv_service.import_tabular(raw, project.elements, filename="sample-participants.csv")
+        project.csv_columns = result.columns
+        project.csv_row_count = result.row_count
+        project.csv_filename = "sample-participants.csv"
+        project.csv_rows = csv_service.rows_to_dicts(df)
+        project = project_store.save_project(project)
+
+    return project
+
+
 @router.get("", response_model=List[ProjectSummary])
 def list_projects() -> List[ProjectSummary]:
     return project_store.list_projects()

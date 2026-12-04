@@ -89,24 +89,53 @@ def resolve_placeholders(text: str, row: Dict[str, Any]) -> str:
     return PLACEHOLDER_RE.sub(_sub, text)
 
 
-def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: float) -> List[str]:
+def _wrap_text(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    max_width: float,
+    letter_spacing: float = 0.0,
+) -> List[str]:
+    paragraphs = text.split("\n")
     if max_width <= 0:
-        return [text]
-    words = text.split(" ")
+        return paragraphs
+
     lines: List[str] = []
-    current = ""
-    for word in words:
-        candidate = f"{current} {word}".strip()
-        bbox = draw.textbbox((0, 0), candidate, font=font)
-        w = bbox[2] - bbox[0]
-        if w <= max_width or not current:
-            current = candidate
-        else:
+    for para in paragraphs:
+        if para == "":
+            lines.append("")
+            continue
+        words = para.split(" ")
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip() if current else word
+            w = _measure_text_width(draw, candidate, font, letter_spacing)
+            if w <= max_width or not current:
+                current = candidate
+            else:
+                lines.append(current)
+                current = word
+        if current:
             lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
     return lines
+
+
+def _measure_text_width(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    letter_spacing: float = 0.0,
+) -> float:
+    if not text:
+        return 0.0
+    if letter_spacing and letter_spacing != 0:
+        total = 0.0
+        for idx, ch in enumerate(text):
+            total += draw.textlength(ch, font=font)
+            if idx < len(text) - 1:
+                total += letter_spacing
+        return total
+    return float(draw.textlength(text, font=font))
 
 
 def _draw_text_element(base: Image.Image, el: CanvasElement, row: Dict[str, Any]) -> None:
@@ -125,7 +154,7 @@ def _draw_text_element(base: Image.Image, el: CanvasElement, row: Dict[str, Any]
     layer = Image.new("RGBA", (layer_w, layer_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
 
-    lines = _wrap_text(draw, resolved, font, el.width)
+    lines = _wrap_text(draw, resolved, font, el.width, el.letter_spacing)
 
     # Compute total text block height for vertical centering within el.height
     ascent, descent = font.getmetrics()
@@ -136,8 +165,7 @@ def _draw_text_element(base: Image.Image, el: CanvasElement, row: Dict[str, Any]
     color = _hex_to_rgba(el.color, el.opacity)
 
     for i, line in enumerate(lines):
-        bbox = draw.textbbox((0, 0), line, font=font)
-        line_w = bbox[2] - bbox[0]
+        line_w = _measure_text_width(draw, line, font, el.letter_spacing)
         if el.align == TextAlign.CENTER or el.align == "center":
             x = pad + (el.width - line_w) / 2
         elif el.align == TextAlign.RIGHT or el.align == "right":
@@ -162,8 +190,7 @@ def _draw_text_with_spacing(draw, xy, text, font, fill, spacing):
     x, y = xy
     for ch in text:
         draw.text((x, y), ch, font=font, fill=fill)
-        bbox = draw.textbbox((0, 0), ch, font=font)
-        x += (bbox[2] - bbox[0]) + spacing
+        x += draw.textlength(ch, font=font) + spacing
 
 
 def _hex_to_rgba(hex_color: str, opacity: float) -> tuple:
@@ -270,3 +297,29 @@ def image_to_png_bytes(img: Image.Image) -> bytes:
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="PNG")
     return buf.getvalue()
+
+
+class CombinedPdfWriter:
+    """Streams multiple rendered certificates into one multi-page PDF."""
+
+    def __init__(self) -> None:
+        self._buf = io.BytesIO()
+        self._canvas: Optional[pdf_canvas.Canvas] = None
+
+    def add_image(self, img: Image.Image) -> None:
+        rgb_img = img.convert("RGB")
+        dpi = 96
+        width_pt = rgb_img.width * 72 / dpi
+        height_pt = rgb_img.height * 72 / dpi
+        if self._canvas is None:
+            self._canvas = pdf_canvas.Canvas(self._buf, pagesize=(width_pt, height_pt))
+        else:
+            self._canvas.setPageSize((width_pt, height_pt))
+        self._canvas.drawImage(ImageReader(rgb_img), 0, 0, width=width_pt, height=height_pt)
+        self._canvas.showPage()
+
+    def finish(self) -> bytes:
+        if self._canvas is None:
+            return b""
+        self._canvas.save()
+        return self._buf.getvalue()

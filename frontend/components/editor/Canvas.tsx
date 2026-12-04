@@ -14,11 +14,12 @@ export interface CanvasProps {
   assetBaseUrl: string;
   elements: CanvasElement[];
   selectedId: string | null;
+  zoomMultiplier?: number;
+  onComputedScale?: (effectiveScale: number) => void;
   onSelect: (id: string | null) => void;
   onChangeLive: (id: string, patch: Partial<CanvasElement>) => void;
   onChangeCommit: (id: string, patch: Partial<CanvasElement>) => void;
   resolvePlaceholder: (content: string) => string;
-  onCanvasClick?: (x: number, y: number) => void;
 }
 
 const RULER_SIZE = 20;
@@ -30,6 +31,8 @@ export function Canvas({
   assetBaseUrl,
   elements,
   selectedId,
+  zoomMultiplier = 1,
+  onComputedScale,
   onSelect,
   onChangeLive,
   onChangeCommit,
@@ -59,9 +62,14 @@ export function Canvas({
 
   const availW = Math.max(100, containerSize.width - RULER_SIZE - PADDING * 2);
   const availH = Math.max(100, containerSize.height - RULER_SIZE - PADDING * 2);
-  const scale = Math.min(availW / template.width_px, availH / template.height_px, 1.5);
+  const fitScale = Math.min(availW / template.width_px, availH / template.height_px, 1.5);
+  const scale = Math.max(0.15, fitScale * zoomMultiplier);
   const stageW = template.width_px * scale;
   const stageH = template.height_px * scale;
+
+  useEffect(() => {
+    onComputedScale?.(scale);
+  }, [scale, onComputedScale]);
 
   const registerNode = useCallback((id: string) => (node: Konva.Group | null) => {
     if (node) nodeMapRef.current[id] = node;
@@ -79,7 +87,6 @@ export function Canvas({
     }
   }, [selectedId, elements.length]);
 
-  // Horizontal / vertical ruler ticks, spaced every 100 natural px.
   const tickStep = 100;
   const hTicks = Math.ceil(template.width_px / tickStep);
   const vTicks = Math.ceil(template.height_px / tickStep);
@@ -90,7 +97,7 @@ export function Canvas({
       className="relative w-full h-full flex items-center justify-center overflow-auto thin-scroll bg-paper-100 bg-grid-paper bg-grid-sm"
     >
       <div
-        className="relative"
+        className="relative shrink-0 my-auto"
         style={{ width: stageW + RULER_SIZE, height: stageH + RULER_SIZE }}
       >
         {/* Corner block */}
@@ -110,9 +117,11 @@ export function Canvas({
               style={{ left: i * tickStep * scale }}
             >
               <div className="w-px h-2 bg-void-900/30" />
-              <span className="absolute bottom-2 left-1 text-[9px] font-mono text-graphite-400">
-                {i * tickStep}
-              </span>
+              {i % 2 === 0 && (
+                <span className="absolute bottom-2 left-1 text-[9px] font-mono text-graphite-400">
+                  {i * tickStep}
+                </span>
+              )}
             </div>
           ))}
         </div>

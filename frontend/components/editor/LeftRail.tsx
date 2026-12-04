@@ -41,7 +41,7 @@ export function LeftRail({
   const sorted = [...elements].sort((a, b) => b.z_index - a.z_index);
 
   return (
-    <div className="flex flex-col h-full bg-paper-50 border-r border-void-900/10">
+    <div className="w-60 shrink-0 flex flex-col h-full bg-paper-50 border-r border-void-900/10">
       <div className="p-3">
         <div className="text-[10px] font-mono uppercase tracking-wider text-graphite-400 mb-2 px-1">
           Add element

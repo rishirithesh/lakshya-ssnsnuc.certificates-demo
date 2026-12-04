@@ -1,9 +1,20 @@
 "use client";
 
-import { useRef } from "react";
-import { Bold, Italic, AlignLeft, AlignCenter, AlignRight, Upload, Trash2 } from "lucide-react";
-import clsx from "clsx";
-import type { CanvasElement } from "@/lib/types";
+import { useRef, useEffect, useState } from "react";
+import {
+  Bold,
+  Italic,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Upload,
+  Trash2,
+  AlignHorizontalJustifyCenter,
+  AlignVerticalJustifyCenter,
+  Sparkles,
+} from "lucide-react";
+import type { BrandAsset, CanvasElement } from "@/lib/types";
+import { api } from "@/lib/api";
 import { NumberField } from "@/components/ui/NumberField";
 import { Select, ColorField, Divider } from "@/components/ui/Field";
 import { IconButton, Button } from "@/components/ui/Button";
@@ -12,21 +23,36 @@ import { PlaceholderPicker } from "./PlaceholderPicker";
 interface PropertiesPanelProps {
   element: CanvasElement | null;
   csvColumns: string[];
+  templateWidth: number;
+  templateHeight: number;
   onChange: (patch: Partial<CanvasElement>) => void;
   onCommit: (patch: Partial<CanvasElement>) => void;
   onDelete: () => void;
   onUploadAsset: (file: File) => Promise<void>;
+  onAttachBrandAsset: (assetId: string) => Promise<void>;
 }
 
 export function PropertiesPanel({
   element,
   csvColumns,
+  templateWidth,
+  templateHeight,
   onChange,
   onCommit,
   onDelete,
   onUploadAsset,
+  onAttachBrandAsset,
 }: PropertiesPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [brandAssets, setBrandAssets] = useState<BrandAsset[]>([]);
+  const [attachingId, setAttachingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .listBrandAssets()
+      .then(setBrandAssets)
+      .catch(() => {});
+  }, []);
 
   if (!element) {
     return (
@@ -34,7 +60,7 @@ export function PropertiesPanel({
         <div className="text-xs font-mono text-graphite-400 uppercase tracking-wider mb-1.5">
           No selection
         </div>
-        <p className="text-sm text-graphite-400 max-w-[180px]">
+        <p className="text-sm text-graphite-400 max-w-[190px]">
           Select an element on the canvas, or a layer on the left, to edit its properties.
         </p>
       </div>
@@ -74,7 +100,7 @@ export function PropertiesPanel({
               <PlaceholderPicker
                 columns={csvColumns}
                 onInsert={(token) =>
-                  onChange({ content: `${element.content}${element.content ? " " : ""}${token}` })
+                  onCommit({ content: `${element.content}${element.content ? " " : ""}${token}` })
                 }
               />
             </div>
@@ -130,7 +156,7 @@ export function PropertiesPanel({
 
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-graphite-400">
-                Align
+                Text Align
               </span>
               <div className="flex items-center gap-1">
                 {(["left", "center", "right"] as const).map((a) => {
@@ -180,12 +206,28 @@ export function PropertiesPanel({
           <>
             <div>
               <span className="text-[10px] font-mono uppercase tracking-wider text-graphite-400 mb-1.5 block">
-                {element.type === "signature" ? "Signature image" : element.type === "logo" ? "Logo image" : "Image"}
+                {element.type === "signature"
+                  ? "Signature image"
+                  : element.type === "logo"
+                  ? "Logo image"
+                  : "Image"}
               </span>
+
+              {element.asset_path && (
+                <div className="mb-2 p-2 rounded-md border border-void-900/10 bg-paper-100 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={api.templateImageUrl(element.asset_path)}
+                    alt="Selected asset"
+                    className="max-h-20 object-contain"
+                  />
+                </div>
+              )}
+
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg"
+                accept="image/png,image/jpeg,image/webp"
                 className="hidden"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
@@ -203,11 +245,55 @@ export function PropertiesPanel({
                 {element.asset_path ? "Replace image" : "Upload image"}
               </Button>
               <p className="text-[11px] text-graphite-400 mt-1.5 leading-snug">
-                Or type a CSV column as{" "}
-                <code className="font-mono text-copper-500">{"{{photo}}"}</code> in Content below to
-                use a per-participant image.
+                Or type a CSV/Excel column like{" "}
+                <code className="font-mono text-copper-500">{"{{photo}}"}</code> in Content below for
+                per-participant images.
               </p>
             </div>
+
+            {brandAssets.length > 0 && (
+              <div>
+                <div className="flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-graphite-400 mb-1.5">
+                  <Sparkles size={10} className="text-copper-500" />
+                  SSN Lakshya Assets
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {brandAssets.map((asset) => (
+                    <button
+                      key={asset.id}
+                      type="button"
+                      disabled={attachingId !== null}
+                      onClick={async () => {
+                        setAttachingId(asset.id);
+                        try {
+                          await onAttachBrandAsset(asset.id);
+                        } finally {
+                          setAttachingId(null);
+                        }
+                      }}
+                      className="flex flex-col items-center gap-1 p-2 rounded-md border border-void-900/10 hover:border-rule-500 transition-colors bg-paper-100 disabled:opacity-50"
+                      title={asset.description}
+                    >
+                      <div
+                        className={`w-full h-10 rounded flex items-center justify-center p-1 ${
+                          asset.id === "ssn-logo" ? "bg-ssn-500" : "bg-paper-50"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={asset.url}
+                          alt={asset.name}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+                      <span className="text-[10px] font-mono text-graphite-600 truncate w-full text-center">
+                        {attachingId === asset.id ? "Adding…" : asset.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <span className="text-[10px] font-mono uppercase tracking-wider text-graphite-400 mb-1 block">
@@ -225,6 +311,33 @@ export function PropertiesPanel({
             <Divider />
           </>
         )}
+
+        {/* Align on canvas */}
+        <div>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-graphite-400 mb-1.5 block">
+            Align to canvas
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onCommit({ x: Math.round((templateWidth - element.width) / 2) })}
+              title="Center horizontally on certificate"
+            >
+              <AlignHorizontalJustifyCenter size={13} />
+              Center H
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onCommit({ y: Math.round((templateHeight - element.height) / 2) })}
+              title="Center vertically on certificate"
+            >
+              <AlignVerticalJustifyCenter size={13} />
+              Center V
+            </Button>
+          </div>
+        </div>
 
         <div>
           <span className="text-[10px] font-mono uppercase tracking-wider text-graphite-400 mb-1.5 block">

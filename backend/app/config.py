@@ -22,14 +22,32 @@ GENERATED_DIR = STORAGE_ROOT / "generated"     # output PDFs/PNGs/ZIPs per gener
 UPLOADS_TMP_DIR = STORAGE_ROOT / "tmp"         # scratch space for CSV uploads etc.
 
 FONTS_DIR = BACKEND_DIR / "fonts"
+ASSETS_DIR = BACKEND_DIR / "assets"
+BRAND_ASSETS_DIR = ASSETS_DIR / "brand"
+STARTER_TEMPLATES_DIR = ASSETS_DIR / "starter_templates"
+SAMPLE_CSV_PATH = ASSETS_DIR / "sample-participants.csv"
 
-for d in (TEMPLATES_DIR, PROJECTS_DIR, GENERATED_DIR, UPLOADS_TMP_DIR, FONTS_DIR):
+for d in (
+    TEMPLATES_DIR,
+    PROJECTS_DIR,
+    GENERATED_DIR,
+    UPLOADS_TMP_DIR,
+    FONTS_DIR,
+    BRAND_ASSETS_DIR,
+    STARTER_TEMPLATES_DIR,
+):
     d.mkdir(parents=True, exist_ok=True)
 
 # Limits — generous defaults, tune via env vars in production if needed.
 MAX_TEMPLATE_SIZE_MB = 15
 MAX_CSV_ROWS = 5000
-ALLOWED_TEMPLATE_TYPES = {"image/png", "image/jpeg", "image/jpg", "application/pdf"}
+ALLOWED_TEMPLATE_TYPES = {
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/webp",
+    "application/pdf",
+}
 
 # CORS — the Next.js dev server and same-origin deployments.
 CORS_ORIGINS = [

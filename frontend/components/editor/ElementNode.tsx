@@ -9,7 +9,7 @@ import type { CanvasElement } from "@/lib/types";
 interface ElementNodeProps {
   element: CanvasElement;
   isSelected: boolean;
-  displayContent: string; // resolved placeholder text for preview-in-editor
+  displayContent: string;
   onSelect: () => void;
   onChangeLive: (patch: Partial<CanvasElement>) => void;
   onChangeCommit: (patch: Partial<CanvasElement>) => void;
@@ -17,12 +17,6 @@ interface ElementNodeProps {
   assetBaseUrl: string;
 }
 
-/**
- * Renders one element as a Konva Group positioned/rotated around its
- * CENTER (not top-left) so rotation behaves the way every design tool
- * user expects. Drag and Transformer events convert back into the
- * top-left x/y + width/height representation the backend renderer uses.
- */
 export function ElementNode({
   element,
   isSelected,
@@ -52,11 +46,9 @@ export function ElementNode({
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
     const node = e.target;
-    const newCx = node.x();
-    const newCy = node.y();
     onChangeCommit({
-      x: newCx - element.width / 2,
-      y: newCy - element.height / 2,
+      x: node.x() - element.width / 2,
+      y: node.y() - element.height / 2,
     });
   };
 
@@ -129,17 +121,37 @@ export function ElementNode({
       ) : img ? (
         <KonvaImage image={img} width={element.width} height={element.height} />
       ) : (
-        <Rect
-          width={element.width}
-          height={element.height}
-          fill="#E8E5DB"
-          stroke="#C2BEB0"
-          strokeWidth={1}
-          dash={[4, 4]}
-        />
+        <>
+          <Rect
+            width={element.width}
+            height={element.height}
+            fill="#F4F2EC"
+            stroke="#9CA3AF"
+            strokeWidth={1.5}
+            dash={[6, 4]}
+          />
+          <Text
+            width={element.width}
+            height={element.height}
+            text={
+              element.content
+                ? element.content
+                : element.type === "signature"
+                ? "Upload\nSignature"
+                : element.type === "logo"
+                ? "Pick / Upload\nLogo"
+                : "Upload\nImage"
+            }
+            fontSize={Math.max(12, Math.min(18, element.width / 8))}
+            fontFamily="monospace"
+            fill="#4B5163"
+            align="center"
+            verticalAlign="middle"
+            listening={false}
+          />
+        </>
       )}
 
-      {/* Selection outline drawn as part of the group so it rotates with it */}
       {isSelected && (
         <Rect
           width={element.width}

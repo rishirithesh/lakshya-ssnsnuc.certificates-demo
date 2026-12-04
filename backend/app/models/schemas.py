@@ -13,7 +13,7 @@ from enum import Enum
 from typing import Optional, List, Dict, Any
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 def new_id() -> str:
@@ -67,8 +67,7 @@ class CanvasElement(BaseModel):
     opacity: float = 1.0
     z_index: int = 0
 
-    class Config:
-        use_enum_values = True
+    model_config = ConfigDict(use_enum_values=True)
 
 
 class TemplateInfo(BaseModel):
@@ -122,6 +121,8 @@ class CsvImportResult(BaseModel):
     preview_rows: List[Dict[str, Any]]
     unmapped_placeholders: List[str] = Field(default_factory=list)
     unused_columns: List[str] = Field(default_factory=list)
+    sheet_names: List[str] = Field(default_factory=list)
+    selected_sheet: Optional[str] = None
 
 
 class ExportFormat(str, Enum):
@@ -129,6 +130,7 @@ class ExportFormat(str, Enum):
     PNG = "png"
     ZIP_PDF = "zip_pdf"
     ZIP_PNG = "zip_png"
+    COMBINED_PDF = "combined_pdf"
 
 
 class GenerateRequest(BaseModel):

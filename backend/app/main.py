@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.config import CORS_ORIGINS, TEMPLATES_DIR
+from app.config import CORS_ORIGINS, TEMPLATES_DIR, BRAND_ASSETS_DIR, STARTER_TEMPLATES_DIR
 from app.routers import projects, templates, csv_upload, generation
 
 app = FastAPI(
@@ -30,6 +30,8 @@ app.add_middleware(
 # Serve uploaded templates/assets directly so the frontend editor can render
 # the certificate background as a plain <img> without a dedicated endpoint.
 app.mount("/static/templates", StaticFiles(directory=str(TEMPLATES_DIR)), name="templates")
+app.mount("/static/brand", StaticFiles(directory=str(BRAND_ASSETS_DIR)), name="brand")
+app.mount("/static/starters", StaticFiles(directory=str(STARTER_TEMPLATES_DIR)), name="starters")
 
 app.include_router(projects.router)
 app.include_router(templates.router)

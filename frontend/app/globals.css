@@ -21,37 +21,10 @@ body {
 }
 
 body {
-  background: var(--bg-paper, #f7faf9);
-  color: var(--text-default, #0f1724);
+  background: #F4F2EC;
+  color: #14161F;
   font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
-}
-
-/* Top navigation / branding */
-.topbar {
-  background: linear-gradient(90deg, rgba(1,42,74,0.98), rgba(1,38,63,0.98));
-  color: white;
-  padding: 12px 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  box-shadow: 0 2px 12px rgba(2,6,23,0.24);
-}
-.brand-title {
-  font-family: var(--font-space-grotesk);
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-.brand-sub {
-  font-size: 12px;
-  color: rgba(230,240,250,0.9);
-  margin-top: -6px;
-}
-
-.app-container {
-  max-width: 1180px;
-  margin: 28px auto;
-  padding: 0 20px;
 }
 
 /* Visible keyboard focus everywhere — no outline: none without a replacement. */
@@ -66,17 +39,9 @@ body {
   color: #14161f;
 }
 
-/* Registration mark — the recurring signature motif: a printer's crosshair
-   corner mark, used around the canvas viewport and empty states to signal
-   "this is a print-production instrument." */
+/* Registration mark — printer's crosshair corner mark */
 .reg-mark {
   position: relative;
-}
-.reg-mark::before,
-.reg-mark::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
 }
 
 .reg-corner {
@@ -126,8 +91,6 @@ body {
   background: #c2beb0;
 }
 
-/* Numeric input spinners removed for a cleaner instrument-panel field look;
-   value is still fully editable via typing or the custom stepper buttons. */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
